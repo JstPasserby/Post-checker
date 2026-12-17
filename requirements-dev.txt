@@ -1,10 +1,7 @@
 -r requirements.txt
 pytest==7.4.3
 pytest-asyncio==0.21.1
-black==23.11.0
-flake8==6.1.0
-jupyter==1.0.0
-ipykernel==6.27.1
-wandb==0.16.0
-matplotlib==3.10.8
-seaborn==0.13.2
+httpx
+jsonschema
+ruff
+pre-commit

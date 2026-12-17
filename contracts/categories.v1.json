@@ -1,0 +1,4 @@
+{
+  "version": "categories.v1",
+  "categories": ["hate_speech", "harassment", "nsfw", "violence"]
+}

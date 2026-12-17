@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: post_checker
+      POSTGRES_USER: post_checker
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev}
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  moderation-api:
+    build: .
+    command: uvicorn moderation.infrastructure.api.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "127.0.0.1:8000:8000"
+
+  ml-service:
+    build: .
+    command: uvicorn ml_lifecycle.infrastructure.api.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "127.0.0.1:8001:8001"

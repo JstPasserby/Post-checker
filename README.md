@@ -1,52 +1,42 @@
-# Pre-Post Checker 🛡️
+# post-checker
 
-AI-powered platform that predicts whether social media posts will be moderated/blocked.
+## Prerequisites
 
-**Team**: Akimov Daniil powered with latest technologies
+- Python 3.10 or 3.11 with `venv` and pip
+- Make
+- Docker with Compose v2 to run the services together
 
-**Goal for the semester**: Build and deploy Instagram text, photo moderation binary classifiers (for at least 3 violation category each) with web interface
+## Setup
 
-**After goal achieved**: Extend the number of violation categories, fuse two separate models, drift moderation (as far as platform rules are constantly changing)
+From the repository root, run `make install`. It creates `.venv/` alongside `src/`,
+installs the runtime and development dependencies, and installs the project in
+editable mode.
 
-## Who will use this?
-It can be used by content creators that want to be assured in their content won't be blocked by the social media platform. Potentially the social media platform could use this checker for checking one's post's alignment with platform rules.
+## Tests, lint, and formatting
 
-## Preliminary Technical Stack
-- **ML**: PyTorch 2.0.1, Transformers 4.35.0, RoBERTa-base
-- **Backend**: FastAPI, Redis, PostgreSQL
-- **Frontend**: Next.js 14, TypeScript, Tailwind
-- **Infra**: Docker, GitHub Actions (CI)
+```sh
+make test
+make lint
+make format
+```
 
-## NFR
-Coming not really soon. As far as it is my first project, I don't expect anything extraordinary. In the first phase (this semester) I would be glad if it will be running (70-80% accuracy score on assesssment tests would be considered fantastic by me).
+The smoke tests run in memory without Docker, PostgreSQL, or Torch.
+To check formatting without changing files, run `.venv/bin/ruff format --check src tests`.
 
-# DDD
-## Bounded contexts
-**Content Moderation** (Core domain) — Accept posts, obtain model opinions, apply policy, produce decisions, collect feedback
+## Docker Compose
 
-**Model Lifecycle** (Supporting domain) — Train, evaluate, register, promote, monitor drift
+```sh
+make config  # Validate the Compose configuration
+make up      # Build and start all three services
+make down    # Stop and remove the containers
+```
 
-**Review & Appeals** (Supporting domain) — Human moderator queues, appeals, escalation
+## Local ports
 
-**Identity** (Generic domain) — Who is calling the API, and what are they allowed to do?
+| Service | Address |
+| --- | --- |
+| Moderation API | http://127.0.0.1:8000 |
+| ML service | http://127.0.0.1:8001 |
+| PostgreSQL 16 | `127.0.0.1:5432` |
 
-## Ubiquitous language
-**Post** — User-submitted content (image + caption)
-
-**Signal** — One model's opinion: category + score + model version
-
-**Assessment** — Set of signals for a post, from a specific model bundle
-
-**Policy** — Versioned rules mapping: signals → severity/action
-
-**Moderation Case** — The aggregate that owns a post's moderation lifecycle
-
-**Decision** — allow / flag_for_review / block, with reason
-
-**Feedback** — Human correction of a decision or signal
-
-**Model version** — Immutable, promotable artifact + metrics
-
-## Diagrams
-You can find them in docs/
-Each scheme was chosen as it is the most representative and the most common to use in the case.
+Check either API with `GET /v1/health` or `GET /v1/ready`.
