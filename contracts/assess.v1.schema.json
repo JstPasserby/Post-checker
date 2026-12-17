@@ -1,0 +1,81 @@
+{
+  "$defs": {
+    "Signal": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "$ref": "#/$defs/ViolationCategory"
+        },
+        "model_version": {
+          "minLength": 1,
+          "title": "Model Version",
+          "type": "string"
+        },
+        "score": {
+          "maximum": 1.0,
+          "minimum": 0.0,
+          "title": "Score",
+          "type": "number"
+        }
+      },
+      "required": [
+        "category",
+        "score",
+        "model_version"
+      ],
+      "title": "Signal",
+      "type": "object"
+    },
+    "ViolationCategory": {
+      "enum": [
+        "hate_speech",
+        "harassment",
+        "nsfw",
+        "violence"
+      ],
+      "title": "ViolationCategory",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "assessment_id": {
+      "title": "Assessment Id",
+      "type": "string"
+    },
+    "latency_ms": {
+      "minimum": 0,
+      "title": "Latency Ms",
+      "type": "integer"
+    },
+    "model_bundle_version": {
+      "pattern": "^bundle-\\d{4}-\\d{2}-\\d{2}-[a-z]$",
+      "title": "Model Bundle Version",
+      "type": "string"
+    },
+    "produced_at": {
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|[+-](?:[01]\\d|2[0-3]):[0-5]\\d)$",
+      "title": "Produced At",
+      "type": "string"
+    },
+    "signals": {
+      "items": {
+        "$ref": "#/$defs/Signal"
+      },
+      "minItems": 1,
+      "title": "Signals",
+      "type": "array"
+    }
+  },
+  "required": [
+    "assessment_id",
+    "model_bundle_version",
+    "signals",
+    "produced_at",
+    "latency_ms"
+  ],
+  "title": "AssessResponse",
+  "type": "object"
+}
