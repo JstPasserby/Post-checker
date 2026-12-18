@@ -1,0 +1,21 @@
+{
+  "type": "weighted_average",
+  "weights": {
+    "hate_speech": [
+      0.5,
+      0.5
+    ],
+    "harassment": [
+      0.5,
+      0.5
+    ],
+    "nsfw": [
+      0.5,
+      0.5
+    ],
+    "violence": [
+      0.5,
+      0.5
+    ]
+  }
+}

@@ -6,3 +6,6 @@ psycopg[binary]
 httpx
 jsonschema
 python-multipart
+
+torch==2.8.0
+transformers[vision]==4.57.6

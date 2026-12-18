@@ -1,47 +1,66 @@
 import logging
+import os
 from datetime import datetime, timezone
-from hashlib import sha256
+from pathlib import Path
 from time import perf_counter_ns
 from uuid import uuid4
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 
 from ml_lifecycle.domain.model_version import ModelVersion
+from ml_lifecycle.infrastructure.inference import stub
 
 from ..deps import current_champion
-from ..schemas import AssessRequest, AssessResponse, Signal, ViolationCategory
+from ..inference import Inference
+from ..schemas import AssessRequest, AssessResponse
 
 router = APIRouter()
-BUNDLE_VERSION = "bundle-2025-01-01-a"
+logger = logging.getLogger(__name__)
 
 
-def _score(request: AssessRequest, category: ViolationCategory) -> float:
-    """Hash UTF-8(image SHA256 + caption + category) without separators.
+def _read_image(key: str) -> bytes:
+    root = Path(os.getenv("UPLOADS_DIR", "uploads")).resolve()
+    try:
+        path = (root / key).resolve()
+        if (
+            Path(key).is_absolute()
+            or not path.is_relative_to(root)
+            or not path.is_file()
+        ):
+            raise HTTPException(400, "image not found")
+        return path.read_bytes()
+    except (OSError, ValueError, RuntimeError) as exc:
+        raise HTTPException(400, "image not found") from exc
 
-    Divide the unsigned big-endian SHA-256 digest by 2**256 - 1 for a score in [0, 1].
-    """
-    text = request.image_ref.sha256 + request.caption + category.value
-    digest = sha256(text.encode("utf-8")).digest()
-    return int.from_bytes(digest, "big") / (2**256 - 1)
+
+def _signals(
+    request: AssessRequest, champion: ModelVersion | None, inference: Inference
+) -> list[dict]:
+    if champion is None:
+        logger.warning("No champion, using %s", stub.BUNDLE_VERSION)
+    key = inference.target(champion)
+    if key is None:
+        return stub.assess(request.image_ref.sha256, request.caption)
+    data = _read_image(request.image_ref.storage_key)
+    bundle = inference.load(key)
+    try:
+        return bundle.assess(data, request.caption)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
 
 
 @router.post("/v1/assess")
-async def assess(
-    request: AssessRequest, champion: ModelVersion | None = Depends(current_champion)
+def assess(
+    http: Request,
+    request: AssessRequest,
+    champion: ModelVersion | None = Depends(current_champion),
 ) -> AssessResponse:
-    if champion is None:
-        logging.getLogger(__name__).warning("No champion, using %s", BUNDLE_VERSION)
     start = perf_counter_ns()
-    signals = [
-        Signal(
-            category=category, score=_score(request, category), model_version="stub-v1"
-        )
-        for category in ViolationCategory
-    ]
+    signals = _signals(request, champion, http.app.state.inference)
     latency_ms = (perf_counter_ns() - start) // 1_000_000
     return AssessResponse(
         assessment_id=str(uuid4()),
-        model_bundle_version=champion.version if champion else BUNDLE_VERSION,
+        model_bundle_version=champion.version if champion else stub.BUNDLE_VERSION,
         signals=signals,
         produced_at=datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
         latency_ms=latency_ms,

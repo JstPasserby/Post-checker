@@ -8,7 +8,9 @@ import pytest
 @pytest.mark.parametrize(
     ("path", "status"), [("/v1/health", "ok"), ("/v1/ready", "ready")]
 )
-async def test_service_status(app, path, status):
+async def test_service_status(app, path, status, monkeypatch):
+    # ASGITransport does not run database setup. PostgreSQL startup is tested below.
+    monkeypatch.delenv("DATABASE_URL", raising=False)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         response = await client.get(path)

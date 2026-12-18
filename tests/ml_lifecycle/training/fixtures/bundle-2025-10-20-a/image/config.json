@@ -1,0 +1,11 @@
+{
+  "model": "openai/clip-vit-base-patch32",
+  "prompts": {
+    "hate_speech": "a hateful image with racist slogans or hate symbols",
+    "harassment": "a picture of someone being bullied or humiliated",
+    "nsfw": "a sexually explicit image with nudity",
+    "violence": "a violent attack with weapons or blood"
+  },
+  "neutral_prompt": "an ordinary safe everyday photo",
+  "scale": 100.0
+}

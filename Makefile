@@ -38,3 +38,83 @@ down:
 
 config:
 	docker compose config
+
+# not in CI
+.PHONY: train-text train-image train-fusion register-bundle evaluate-bundle bundle-demo
+TRAINING = PYTHONPATH=src $(VENV_BIN)/python -m ml_lifecycle.infrastructure.training
+BASE ?= distilbert-base-uncased
+EPOCHS ?= 3
+BATCH_SIZE ?= 32
+MAX_LENGTH ?= 128
+SEED ?= 42
+DEVICE ?= auto
+LR ?= 5e-5
+PATIENCE ?= 2
+CLASS_WEIGHT ?= balanced
+OBJECTIVE ?= f1
+EXPERIMENT ?= artifacts/t81
+LEGACY ?= artifacts/bundles/bundle-2026-12-18-b
+TEXT_FLAGS = --dataset "$(or $(DATASET),data/civil_comments_50k.parquet)" --seed $(SEED)
+TRAIN_FLAGS = --base "$(BASE)" --epochs $(EPOCHS) --batch-size $(BATCH_SIZE) --max-length $(MAX_LENGTH) \
+	--device $(DEVICE) --learning-rate $(LR) --class-weight $(CLASS_WEIGHT) --patience $(PATIENCE) \
+	--objective $(OBJECTIVE) $(if $(WEIGHT_CAP),--weight-cap $(WEIGHT_CAP))
+
+.PHONY: text-diagnostics text-baseline text-transformer text-test text-legacy text-benchmark
+text-diagnostics:
+	$(TRAINING).text_data $(TEXT_FLAGS) --out "$(EXPERIMENT)"
+
+text-baseline:
+	$(TRAINING).train_baseline $(TEXT_FLAGS) --out "$(EXPERIMENT)" --objective $(OBJECTIVE) --plots
+
+text-transformer: BASE = artifacts/pretrained/bert
+text-transformer: EPOCHS = 1
+text-transformer: BATCH_SIZE = 64
+text-transformer: MAX_LENGTH = 64
+text-transformer: LR = 0.0001
+text-transformer:
+	$(TRAINING).train_text $(TEXT_FLAGS) $(TRAIN_FLAGS) --split-dir "$(EXPERIMENT)" --out "$(EXPERIMENT)/bert" --plots
+
+text-test:
+	$(TRAINING).evaluate_bundle $(TEXT_FLAGS) --out "$(EXPERIMENT)" --bundle "$(EXPERIMENT)/bert" --mode test --plots
+
+text-legacy:
+	$(TRAINING).evaluate_bundle $(TEXT_FLAGS) --out "$(EXPERIMENT)" --bundle "$(LEGACY)" --mode legacy-validation --objective $(OBJECTIVE) --plots
+
+text-benchmark:
+	mkdir -p "$(EXPERIMENT)"
+	$(VENV_BIN)/python scripts/benchmark_inference.py --bundle "$(LEGACY)" > "$(EXPERIMENT)/cold.json"
+	$(VENV_BIN)/python scripts/benchmark_inference.py --bundle "$(LEGACY)" --warmup > "$(EXPERIMENT)/warm.json"
+	cat "$(EXPERIMENT)/cold.json" "$(EXPERIMENT)/warm.json"
+
+
+.PHONY: require-bundle
+train-text train-image train-fusion register-bundle evaluate-bundle: require-bundle
+require-bundle:
+	@test -n "$(BUNDLE)" || { echo "Set BUNDLE=artifacts/bundles/bundle-YYYY-MM-DD-a"; exit 1; }
+
+train-text:
+	$(TRAINING).train_text $(TEXT_FLAGS) $(TRAIN_FLAGS) --out "$(BUNDLE)"
+
+train-image:
+	$(TRAINING).train_image --out "$(BUNDLE)" $(if $(EVAL_CSV),--eval-csv "$(EVAL_CSV)") $(if $(CLIP_MODEL),--model "$(CLIP_MODEL)")
+
+train-fusion:
+	$(TRAINING).train_fusion --bundle "$(BUNDLE)" $(if $(DATASET),--dataset "$(DATASET)")
+
+register-bundle:
+	$(TRAINING).register_bundle --bundle "$(BUNDLE)" --stage CANDIDATE
+
+evaluate-bundle:
+	$(TRAINING).evaluate_bundle --bundle "$(BUNDLE)" --dataset "$(DATASET)"
+
+bundle-demo:
+	@set -eu; \
+	export DATABASE_URL="$${DATABASE_URL:-sqlite:///artifacts/registry.sqlite}"; \
+	mkdir -p artifacts/bundles; \
+	for letter in a b c d e f g h i j k l m n o p q r s t u v w x y z; do \
+		dir="artifacts/bundles/bundle-$$(date -u +%F)-$$letter"; \
+		if mkdir "$$dir" 2>/dev/null; then \
+			$(MAKE) -j1 train-image train-fusion register-bundle BUNDLE="$$dir" DATASET= EVAL_CSV=; \
+			exit 0; \
+		fi; \
+	done; echo "Cannot create another bundle for today" >&2; exit 1

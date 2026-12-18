@@ -1,4 +1,4 @@
-# ADR-0009: Plan to fine-tune pretrained text and image models
+# ADR-0009: Fine-tune pretrained text models and use zero-shot CLIP
 
 Status: Accepted
 Date: 2026-12-18
@@ -6,18 +6,20 @@ Related: [ADR-0006](0006-model-bundle-version-tagging.md), [ADR-0008](0008-late-
 
 ## Context
 
-The MVP exercises the moderation workflow with a deterministic stub. It has no trained text or image models.
+The local [Civil Comments](https://www.tensorflow.org/datasets/catalog/civil_comments) subset has 50,000 English comments with annotation fractions. No labeled image training set accompanied it.
 
 ## Options Considered
 
-Training from scratch requires a large labeled dataset. Fine-tuning starts with pretrained models and adapts them to the moderation categories.
+Training encoders from scratch needs more data. Fine-tuning a pretrained text classifier and comparing CLIP prompts against a neutral prompt allow independent preparation.
 
 ## Decision
 
-Use pretrained models as the starting point for future training. Replace the stub inside the ML service behind `POST /v1/assess` and keep the response fields and bundle version convention unchanged. Moderation continues to use the same client.
+Use multi-label classification with a 0.5 label cutoff. Map `identity_attack` to `hate_speech`, `insult` to `harassment`, `sexual_explicit` to `nsfw` and `threat` to `violence`. The CLI defaults to DistilBERT. The measured CPU candidate used Google's two-layer uncased BERT for one epoch on 45,000 rows.
+
+Use OpenAI CLIP ViT-B/32 zero-shot without task-specific image training. Ship weighted-average fusion behind `POST /v1/assess`. A separate local registration step creates a candidate for the existing promotion flow.
 
 ## Consequences
 
-Positive: Model development can proceed independently of moderation.
-Negative: Pretrained models may carry biases or perform poorly on local data.
-Mitigated by: Measure per-category performance on held-out labeled posts before promotion.
+Positive: A local bundle can score actual captions and images without changing moderation.
+Negative: Threats only approximate violence. Three rare categories had zero validation F1, and CLIP over-scored plain color patches.
+Mitigated by: Keep candidates under review and publish separate [model cards](../models/README.md) with observed failures and evaluation limits.

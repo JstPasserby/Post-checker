@@ -5,6 +5,12 @@ repos:
       - id: trailing-whitespace
       - id: end-of-file-fixer
       - id: check-yaml
+        exclude: ^tests/e2e/compose[.]yml$
+      - id: check-yaml
+        name: Check Compose override syntax
+        files: ^tests/e2e/compose[.]yml$
+        # Syntax-only parsing accepts Compose's !override. E2E also runs config -q.
+        args: [--unsafe]
       - id: check-added-large-files
       - id: check-json
       - id: check-merge-conflict

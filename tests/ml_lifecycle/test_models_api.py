@@ -22,6 +22,8 @@ A, B, C = [f"bundle-2026-01-01-{suffix}" for suffix in "abc"]
 
 @pytest.fixture
 def client(ingest_client, monkeypatch):
+    # A stub run can reuse a local bundle name in this isolated registry.
+    monkeypatch.setenv("USE_STUB", "1")
     monkeypatch.setenv(
         "API_KEYS", "publisher:service,client:user,reviewer:moderator,owner:admin"
     )

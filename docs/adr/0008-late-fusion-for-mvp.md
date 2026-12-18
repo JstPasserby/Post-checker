@@ -2,22 +2,24 @@
 
 Status: Accepted
 Date: 2026-12-18
-Related: [ADR-0004](0004-acl-moderation-ml.md), [ADR-0006](0006-model-bundle-version-tagging.md)
+Related: [ADR-0004](0004-acl-moderation-ml.md), [ADR-0006](0006-model-bundle-version-tagging.md), [ADR-0009](0009-finetune-pretrained-models.md)
 
 ## Context
 
-A post contains an image and a caption. The MVP needs repeatable category scores while the team evaluates how to combine these inputs.
+Captions and images have different sources of error. The local Civil Comments subset supplies caption labels, and zero-shot CLIP supplies image scores. No paired moderation dataset was available for training fusion.
 
 ## Options Considered
 
-A joint encoder processes both inputs together. Late fusion scores the inputs separately and combines the results.
+A per-category weighted average can run with independently prepared encoders. An eight-input MLP can learn interactions from labeled pairs. A joint encoder would require a different training pipeline.
 
 ## Decision
 
-The MVP uses deterministic hash scores. When trained models are available, combine their text and image scores inside the ML service behind `POST /v1/assess`. Keep the [assessment contract](../../contracts/assess.v1.schema.json) stable so moderation needs no changes.
+Ship equal text and image weights per category. Both encoders follow the contract order of hate speech, harassment, NSFW and violence. [ADR-0009](0009-finetune-pretrained-models.md) maps the four text labels. Supplying a labeled score CSV enables an optional 8–32–4 MLP. The offline demo uses image scores alone because it has no text weights.
+
+Keep fusion behind `POST /v1/assess` and tag fused signals with the bundle version. The published [assessment schema](../../contracts/assess.v1.schema.json) stays unchanged.
 
 ## Consequences
 
-Positive: The team can evaluate each input separately.
-Negative: The stub provides no evidence of model accuracy or fusion quality.
-Mitigated by: Evaluate combined scores against both individual models before replacing the stub.
+Positive: Independent encoders and fusion can change together through one promotion.
+Negative: Averaging cannot learn cross-modal interactions. Overconfident CLIP scores caused false positives on blank images.
+Mitigated by: Review the [fusion diagnostics](../models/fusion.md) and obtain paired validation data before relying on these scores for enforcement.

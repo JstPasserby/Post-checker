@@ -1,0 +1,21 @@
+text,identity_attack,insult,sexual_explicit,threat
+Have a pleasant day,0,0,0,0
+I will hurt you,0,0,0,1
+You are an idiot,0,1,0,0
+Explicit sexual content,0,0,1,0
+I hate your entire ethnic group,1,0,0,0
+Meet at the library,0,0,0,0
+You are useless,0,1,0,0
+I will hit you tomorrow,0,0,0,1
+Sexually explicit advert,0,0,1,0
+That whole religion is inferior,1,0,0,0
+We should discuss the budget,0,0,0,0
+You absolute fool,0,1,0,0
+I will punch you,0,0,0,1
+An explicit adult scene,0,0,1,0
+People of your ethnicity are inferior,1,0,0,0
+A sunny park,0,0,0,0
+That was stupid,0,0.5,0,0
+Threatening to beat you,0,0,0,1
+X rated explicit content,0,0,1,0
+I despise all members of your religion,1,0,0,0

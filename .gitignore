@@ -31,20 +31,22 @@ models/exports/
 *.onnx
 
 # Data
-data/raw/
-data/processed/
-data/synthetic/
-!data/synthetic/README.md
+/data/**
+!/data/**/
+!/data/**/README.md
 
 # Logs
 logs/
 *.log
 
 # Local env files
-.env.local
-.env.*.local
+.env.*
+!.env.example
 
 # Testing
+.cache/
+.mypy_cache/
+.ipynb_checkpoints/
 .pytest_cache/
 .ruff_cache/
 .coverage
@@ -74,3 +76,18 @@ instance/
 .secrets
 .secrets.*
 *.key
+
+# Local ML bundles, weights and demo registry
+artifacts/
+
+# Local data, checkpoints, databases and private dashboard settings
+*.safetensors
+*.pt
+*.ckpt
+*.sqlite*
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+uploads/
+.streamlit/secrets.toml

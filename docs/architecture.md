@@ -44,7 +44,7 @@ flowchart TB
 
     subgraph ML["ml-service · 8001"]
         ING["Feedback ingest"]
-        MLS["Assessment stub"]
+        MLS["Bundle inference or stub"]
         REG["Model registry"]
         MLS -->|champion| REG
     end
@@ -92,6 +92,6 @@ flowchart LR
     end
 ```
 
-Both APIs wait for PostgreSQL readiness. The optional worker runs one drift check and exits. The feedback publisher runs as a command in the moderation container. Uploaded images live in that container's filesystem. The PostgreSQL volume persists across `docker compose down`.
+Both APIs wait for PostgreSQL readiness. The optional worker runs one drift check and exits. The feedback publisher runs as a command in the moderation container. The moderation API writes uploaded images to a shared volume that ML mounts read-only. The ML service loads [local model bundles](models/README.md) for the active champion. With no champion or an explicit stub override it uses deterministic scores. By default a missing active bundle fails readiness with 503. The PostgreSQL volume persists across `docker compose down`.
 
 GitHub Actions runs tests with a separate PostgreSQL service. Compose builds and startup checks run locally.

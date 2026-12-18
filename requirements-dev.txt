@@ -5,3 +5,8 @@ ruff
 pre-commit
 # Starlette 0.27 TestClient passes the app argument removed in HTTPX 0.28.
 httpx<0.28
+datasets==3.6.0
+
+# Offline text experiments only
+scikit-learn==1.7.2
+matplotlib==3.10.8

@@ -16,4 +16,4 @@
 | 0016 | Keep HTTPX below 0.28 for the FastAPI test client | Accepted | [0016-dependency-pin-fastapi-httpx.md](0016-dependency-pin-fastapi-httpx.md) |
 | 0017 | Promote candidates atomically and protect the last champion | Accepted | [0017-model-promotion-rules.md](0017-model-promotion-rules.md) |
 | 0008 | Keep late fusion behind the assessment contract | Accepted | [0008-late-fusion-for-mvp.md](0008-late-fusion-for-mvp.md) |
-| 0009 | Plan to fine-tune pretrained text and image models | Accepted | [0009-finetune-pretrained-models.md](0009-finetune-pretrained-models.md) |
+| 0009 | Fine-tune pretrained text models and use zero-shot CLIP | Accepted | [0009-finetune-pretrained-models.md](0009-finetune-pretrained-models.md) |

@@ -19,7 +19,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd "pg_isready -U post_checker -d post_checker"
+          --health-cmd "pg_isready -h 127.0.0.1 -U post_checker -d post_checker"
           --health-interval 2s
           --health-timeout 3s
           --health-retries 15
@@ -31,12 +31,19 @@ jobs:
       # Use setup-python's interpreter directly. Make targets use .venv locally.
       - name: Install project and test dependencies
         run: |
+          python -m pip install torch==2.8.0 --index-url https://download.pytorch.org/whl/cpu
           python -m pip install -r requirements-dev.txt
           python -m pip install -e .
       - run: ruff check src tests
       - run: ruff format --check src tests
       - name: Test both services and contracts
         env:
+          HF_HUB_OFFLINE: "1"
+          HF_DATASETS_OFFLINE: "1"
+          ML_DEVICE: cpu
+          OMP_NUM_THREADS: "2"
+          MKL_NUM_THREADS: "2"
+          CLIP_SKIP: "1"  # No remote weights in CI
           DATABASE_URL: postgresql+psycopg://post_checker:ci-only@127.0.0.1:5432/post_checker
         run: pytest
       - name: Verify published schemas

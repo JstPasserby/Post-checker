@@ -25,6 +25,8 @@ services:
       - "127.0.0.1:5432:5432"
 
   moderation-api:
+    volumes:
+      - uploads:/app/uploads
     <<: *application
     environment:
       <<: *database
@@ -32,11 +34,11 @@ services:
       ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8001}
       MODERATION_INGEST_URL: ${MODERATION_INGEST_URL:-http://ml-service:8001/v1/ingest/feedback}
       SERVICE_API_KEY: ${SERVICE_API_KEY:-}
-      UPLOADS_DIR: ${UPLOADS_DIR:-uploads}
+      UPLOADS_DIR: /app/uploads
       POLICY_PATH: ${POLICY_PATH:-contracts/policy.v1.json}
     command: uvicorn moderation.infrastructure.api.main:app --host 0.0.0.0 --port 8000
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/v1/ready"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/v1/ready', timeout=2)"]
       interval: 2s
       timeout: 3s
       retries: 15
@@ -44,13 +46,22 @@ services:
       - "127.0.0.1:8000:8000"
 
   ml-service:
+    volumes:
+      - uploads:/app/uploads:ro
+      - ./artifacts:/app/artifacts:ro
+      - hf-cache:/root/.cache/huggingface
     <<: *application
     environment:
       <<: *database
       API_KEYS: ${API_KEYS:-}
+      UPLOADS_DIR: /app/uploads
+      MODELS_DIR: /app/artifacts/bundles
+      USE_STUB: ${USE_STUB:-0}
+      ML_WARMUP: ${ML_WARMUP:-1}
+      ML_DEVICE: ${ML_DEVICE:-cpu}
     command: uvicorn ml_lifecycle.infrastructure.api.main:app --host 0.0.0.0 --port 8001
     healthcheck:
-      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8001/v1/ready"]
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/v1/ready', timeout=2)"]
       interval: 2s
       timeout: 3s
       retries: 15
@@ -68,3 +79,5 @@ services:
 
 volumes:
   postgres-data:
+  uploads:
+  hf-cache:
