@@ -15,6 +15,7 @@ from ml_lifecycle.infrastructure.persistence.db import get_session_factory
 from ml_lifecycle.infrastructure.persistence.repositories import (
     SqlModelVersionRepository,
 )
+from shared.observability import ml
 
 logger = logging.getLogger(__name__)
 DEFAULT_MODELS = Path(__file__).resolve().parents[4] / "artifacts/bundles"
@@ -47,6 +48,7 @@ class Inference:
             with factory() as session:
                 champion = SqlModelVersionRepository(session).champion()
         except SQLAlchemyError as exc:
+            ml.event("registry_unavailable", "ERROR")
             raise HTTPException(503, "Model registry is unavailable.") from exc
         key = self.target(champion)
         if key:
@@ -78,7 +80,10 @@ class Inference:
                 if warmup_enabled() and key not in self._warmed:
                     _probe(bundle)
                     self._warmed.add(key)
+                    ml.event("model_ready", version=version)
                 return bundle
             except Exception as exc:
                 self._failed.add(key)
+                ml.increment("model_load_failures_total")
+                ml.event("model_load_failed", "ERROR", version=version)
                 raise HTTPException(503, "Champion inference is unavailable.") from exc

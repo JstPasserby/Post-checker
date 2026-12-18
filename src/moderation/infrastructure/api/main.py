@@ -7,8 +7,9 @@ from moderation.infrastructure.persistence.db import (
     create_moderation_schema,
     get_engine,
 )
+from shared.observability import moderation as telemetry
 
-from .deps import get_policy_loader
+from .deps import current_user, get_policy_loader
 from .errors import install_handlers
 from .routers import cases, feedback, posts, uploads
 
@@ -24,6 +25,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Moderation API", lifespan=lifespan, openapi_url=None)
 install_handlers(app)
+telemetry.install(app, current_user)
 for router in (uploads.router, posts.router, cases.router, feedback.router):
     app.include_router(router, prefix="/v1")
 

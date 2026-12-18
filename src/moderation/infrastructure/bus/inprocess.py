@@ -1,15 +1,8 @@
-import logging
-import sys
 from collections import defaultdict
 from collections.abc import Callable
 
 from moderation.domain.events import DomainEvent, ModerationDecided
-
-logger = logging.getLogger("moderation.audit")
-logger.setLevel(logging.INFO)
-logger.propagate = False
-if not logger.handlers:
-    logger.addHandler(logging.StreamHandler(sys.stdout))
+from shared.observability import moderation
 
 
 class InProcessEventBus:
@@ -25,9 +18,8 @@ class InProcessEventBus:
 
 
 def log_decision(event: ModerationDecided) -> None:
-    logger.info(
-        "ModerationDecided case_id=%s action=%s policy_version=%s",
-        event.case_id,
-        event.decision.action.value,
-        event.decision.policy_version,
+    action = event.decision.action.value
+    moderation.increment("decisions_total", action=action)
+    moderation.event(
+        "ModerationDecided", action=action, policy=event.decision.policy_version
     )

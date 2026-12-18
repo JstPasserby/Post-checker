@@ -36,7 +36,7 @@ services:
       SERVICE_API_KEY: ${SERVICE_API_KEY:-}
       UPLOADS_DIR: /app/uploads
       POLICY_PATH: ${POLICY_PATH:-contracts/policy.v1.json}
-    command: uvicorn moderation.infrastructure.api.main:app --host 0.0.0.0 --port 8000
+    command: uvicorn --no-access-log moderation.infrastructure.api.main:app --host 0.0.0.0 --port 8000
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/v1/ready', timeout=2)"]
       interval: 2s
@@ -59,7 +59,7 @@ services:
       USE_STUB: ${USE_STUB:-0}
       ML_WARMUP: ${ML_WARMUP:-1}
       ML_DEVICE: ${ML_DEVICE:-cpu}
-    command: uvicorn ml_lifecycle.infrastructure.api.main:app --host 0.0.0.0 --port 8001
+    command: uvicorn --no-access-log ml_lifecycle.infrastructure.api.main:app --host 0.0.0.0 --port 8001
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/v1/ready', timeout=2)"]
       interval: 2s

@@ -12,6 +12,7 @@ from ml_lifecycle.infrastructure.api.auth import current_service
 from ml_lifecycle.infrastructure.api.deps import require_session
 from ml_lifecycle.infrastructure.persistence.models import FeedbackIngestRow
 from shared.contracts import load_contract
+from shared.observability import ml
 
 router = APIRouter()
 formats = FormatChecker()
@@ -65,6 +66,11 @@ def ingest_feedback(
             errors.append({"record_index": index, "reason": "duplicate"})
     # Commit before acknowledging delivery so a failed commit cannot retire the outbox.
     session.commit()
+    ml.event(
+        "feedback_ingested",
+        accepted=len(batch["records"]) - len(errors),
+        duplicates=len(errors),
+    )
     return {
         "accepted": len(batch["records"]) - len(errors),
         "rejected": len(errors),

@@ -1,5 +1,3 @@
-import logging
-
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.orm import Session
 
@@ -10,6 +8,7 @@ from ml_lifecycle.infrastructure.persistence.repositories import (
     lock_registry,
 )
 from ml_lifecycle.infrastructure.worker.trainer import run_smoke_tests
+from shared.observability import ml
 
 from ..auth import current_admin, current_role
 from ..deps import current_champion, require_session
@@ -23,7 +22,6 @@ from ..schemas import (
 )
 
 router = APIRouter(prefix="/v1")
-logger = logging.getLogger(__name__)
 
 
 @router.get("/models", dependencies=[Depends(current_role)])
@@ -49,7 +47,7 @@ def promote_model(
         target, previous = registry.promote(
             SqlModelVersionRepository(session), version, run_smoke_tests
         )
-    logger.info("Promoted %s replacing %s, reason=%r", version, previous, body.reason)
+    ml.event("model_promoted", version=target.version, previous=previous)
     return PromoteResponse(
         version=version,
         stage=target.stage,
@@ -65,6 +63,7 @@ def retire_model(
     with session.begin():
         lock_registry(session)
         target = registry.retire(SqlModelVersionRepository(session), version)
+    ml.event("model_retired", version=target.version)
     return ModelVersionResponse.model_validate(target)
 
 

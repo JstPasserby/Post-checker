@@ -141,10 +141,22 @@ demo-real demo-stub:
 	@echo "Post Checker is ready at http://localhost:$(FRONTEND_PORT)"
 
 demo-down:
-	$(DEMO) down
+	$(DEMO) --profile monitoring down
+
+.PHONY: monitor
+monitor:
+	$(DEMO) --profile monitoring up -d --no-deps prometheus
 
 demo-logs:
 	$(DEMO) logs --tail=80 -f
 
 export-experiments:
 	$(PYTHON) scripts/export_experiments.py
+
+.PHONY: demo-metrics
+demo-metrics:
+	@set -eu; . ./.env.demo.local; \
+	for port in 8000 8001; do \
+		printf 'Authorization: Bearer %s\n' "$$DEMO_USER_KEY" | \
+		  curl -fsS -H @- "http://127.0.0.1:$$port/metrics"; \
+	done

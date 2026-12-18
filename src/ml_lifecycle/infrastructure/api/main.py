@@ -5,7 +5,9 @@ from fastapi import FastAPI, HTTPException
 from starlette.concurrency import run_in_threadpool
 
 from ml_lifecycle.infrastructure.persistence.db import create_ml_schema, get_engine
+from shared.observability import ml as telemetry
 
+from .auth import current_role
 from .errors import install_handlers
 from .inference import Inference, warmup_enabled
 from .routers.assess import router as assess_router
@@ -30,6 +32,7 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="ML Service", lifespan=lifespan)
 app.state.inference = Inference()
 install_handlers(app)
+telemetry.install(app, current_role)
 app.include_router(models_router)
 app.include_router(assess_router)
 app.include_router(ingest_router)
