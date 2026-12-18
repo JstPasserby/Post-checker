@@ -134,6 +134,10 @@ classDiagram
     ModerationCase ..> AssessmentProvider : requests
 ```
 
+When several signals share the highest score, `Policy.evaluate()` selects the first of them in `Assessment.signals`.
+
+`CaseRepository.get()` returns `None` when the case ID is unknown.
+
 ## UML Class — ML Lifecycle Domain
 ```mermaid
 classDiagram
@@ -237,3 +241,13 @@ stateDiagram-v2
 
     CLOSED --> [*]
 ```
+
+`attach_assessment()` implements the diagram’s `attachAssessment()` transition. From `PENDING`, `fail_assessment()` moves the case to `FAILED_ASSESSMENT`, and `retry()` returns it to `PENDING`.
+
+From `DECIDED`, `start_review()` moves a flagged case to `UNDER_REVIEW`, and `appeal()` moves a blocked case to `APPEALED`.
+
+## Policy configuration
+
+The moderation service loads [policy.v1.json](../contracts/policy.v1.json) once at startup. Set `POLICY_PATH` to use another file. Each category needs one rule with a severity and thresholds satisfying `0 ≤ review_threshold ≤ block_threshold ≤ 1`. The bundled values are examples for the stub service.
+
+The highest-scoring signal selects the rule. A score at or above the block threshold blocks the post. Otherwise a score at or above the review threshold flags it for review. Lower scores allow the post. Change the policy version when changing the rules so each decision identifies the rules used.

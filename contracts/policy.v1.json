@@ -1,0 +1,9 @@
+{
+  "version": "policy.v1",
+  "rules": [
+    {"category": "hate_speech", "review_threshold": 0.4, "block_threshold": 0.8, "severity": "HIGH"},
+    {"category": "harassment", "review_threshold": 0.5, "block_threshold": 0.9, "severity": "MEDIUM"},
+    {"category": "nsfw", "review_threshold": 0.5, "block_threshold": 0.85, "severity": "MEDIUM"},
+    {"category": "violence", "review_threshold": 0.4, "block_threshold": 0.8, "severity": "HIGH"}
+  ]
+}

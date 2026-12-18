@@ -9,16 +9,19 @@ repos:
       - id: check-json
       - id: check-merge-conflict
 
-  - repo: https://github.com/psf/black
-    rev: 23.11.0
+  - repo: local
     hooks:
-      - id: black
-        language_version: python3.10
+      - id: ruff-format
+        name: Ruff format
+        entry: .venv/bin/ruff format
+        language: system
+        types_or: [python, pyi]
 
   - repo: https://github.com/pycqa/flake8
     rev: 6.1.0
     hooks:
       - id: flake8
+        exclude: ^scripts/
         args: ["--max-line-length=120", "--extend-ignore=E203"]
 
   - repo: local

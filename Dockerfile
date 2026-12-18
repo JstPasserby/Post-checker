@@ -1,9 +1,15 @@
-FROM python:3.11-slim
+FROM python:3.12-alpine AS installer
+RUN python -m pip install --disable-pip-version-check --no-cache-dir uv==0.14.0
 
+FROM python:3.12-alpine
 WORKDIR /app
 COPY requirements.txt .
-RUN python -m pip install --no-cache-dir -r requirements.txt
+# Resolve and download wheels in parallel. The installer stays in the build stage.
+RUN --mount=from=installer,source=/usr/local/bin/uv,target=/usr/local/bin/uv \
+    uv pip install --system --no-cache -r requirements.txt
 
-COPY pyproject.toml .
+ENV PYTHONPATH=/app/src \
+    PYTHONDONTWRITEBYTECODE=1 \
+    CONTRACTS_DIR=/app/contracts
 COPY src/ src/
-RUN python -m pip install --no-cache-dir .
+COPY contracts/ contracts/

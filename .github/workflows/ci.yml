@@ -1,0 +1,45 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: post_checker
+          POSTGRES_PASSWORD: ci-only
+          POSTGRES_DB: post_checker
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U post_checker -d post_checker"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # Use setup-python's interpreter directly. Make targets use .venv locally.
+      - name: Install project and test dependencies
+        run: |
+          python -m pip install -r requirements-dev.txt
+          python -m pip install -e .
+      - run: ruff check src tests
+      - run: ruff format --check src tests
+      - name: Test both services and contracts
+        env:
+          DATABASE_URL: postgresql+psycopg://post_checker:ci-only@127.0.0.1:5432/post_checker
+        run: pytest
+      - name: Verify published schemas
+        run: python scripts/export_schemas.py && git diff --exit-code contracts/
+      - name: Verify OpenAPI export
+        run: python scripts/export_openapi.py

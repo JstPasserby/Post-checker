@@ -1,7 +1,7 @@
 -r requirements.txt
 pytest==7.4.3
 pytest-asyncio==0.21.1
-httpx
-jsonschema
 ruff
 pre-commit
+# Starlette 0.27 TestClient passes the app argument removed in HTTPX 0.28.
+httpx<0.28

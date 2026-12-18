@@ -1,6 +1,7 @@
 *
 !requirements.txt
 !pyproject.toml
+!contracts/
 !src/
 **/__pycache__/
 **/*.egg-info/

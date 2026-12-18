@@ -19,7 +19,7 @@ sequenceDiagram
     UC->>REPO: save(case)
 
     UC->>ACL: assess(post)
-    ACL->>ML: POST /assess
+    ACL->>ML: POST /v1/assess
     ML-->>ACL: {signals[], model_bundle_version}
     ACL->>ACL: translate → Assessment VO (validate categories, score ∈ [0,1])
     alt invalid payload
@@ -48,7 +48,9 @@ sequenceDiagram
     participant OUT as Outbox Table
     participant EXP as Export Job
     participant ML as ML Lifecycle
-    participant TR as Trainer
+    participant MON as Drift monitor
+    participant TR as Stub trainer
+    actor Admin
     participant REG as Model Registry
 
     M->>RV: correct decision
@@ -56,26 +58,38 @@ sequenceDiagram
     MOD->>MOD: record FeedbackRecord
     MOD->>OUT: insert FeedbackRecorded\n(same transaction)
 
-    loop scheduled
-        EXP->>OUT: poll unpublished
+    opt Export job invoked with pending feedback
+        EXP->>OUT: select unpublished FeedbackRecorded rows
         EXP->>EXP: serialize feedback_export.v1
-        EXP->>ML: publish export (file/S3)
-        EXP->>OUT: mark published
-    end
-
-    ML->>ML: compute DriftReport
-    alt drift breached
-        ML->>TR: trigger RetrainingRun
-        TR->>TR: train + evaluate
-        TR-->>ML: Metrics
-        ML->>REG: register ModelVersion (CANDIDATE)
-        ML->>ML: smoke test /assess
-        alt passes gates
-            ML->>REG: promote → CHAMPION
-            ML->>MOD: ModelVersionPromoted event
-            MOD->>MOD: update model_bundle_version
-        else fails
-            ML->>REG: mark REJECTED
+        EXP->>ML: POST /v1/ingest/feedback (service bearer token)
+        alt valid batch
+            ML->>ML: persist new feedback IDs and skip duplicates
+            ML-->>EXP: 202 {accepted, rejected, errors}
+            EXP->>OUT: set published_at and commit
+        else failed delivery
+            EXP->>EXP: leave events unpublished for retry
         end
     end
+
+    MON->>ML: Read the latest ingested feedback window
+    MON->>MON: Compute disagreement and persist DriftReport
+    alt disagreement exceeds threshold
+        MON->>TR: Start training run
+        TR->>TR: Derive metrics from run UUID and check bundle locally
+        TR->>REG: Register CANDIDATE and complete training run
+        Admin->>ML: POST /v1/models/{version}/promote with reason
+        ML->>REG: Lock registry and check candidate
+        alt valid candidate passes local smoke checks
+            REG->>REG: Retire previous champion and promote candidate atomically
+            ML-->>Admin: 200 with promoted version and previous champion
+        else invalid stage or failed checks
+            ML-->>Admin: 409 with registry unchanged
+        end
+    end
+
+    MOD->>ML: POST /v1/assess
+    ML->>REG: Read current champion
+    REG-->>ML: Bundle version or none
+    ML-->>MOD: Signals and champion version or fallback
+    Note over MOD,ML: ML owns the champion. Moderation stores the returned version without a configuration update.
 ```

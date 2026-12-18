@@ -14,8 +14,8 @@ flowchart LR
         ID[Identity Context]
     end
 
-    CM -->|"Customer–Supplier<br/>GET /assess"| ML
-    ML -->|"Published Language<br/>feedback_export.v1"| CM
+    CM -->|"Customer–Supplier<br/>POST /v1/assess"| ML
+    CM -->|"Published Language<br/>feedback_export.v1"| ML
     CM -->|"Events<br/>ModerationDecided"| RV
     RV -->|"Events<br/>FeedbackRecorded"| CM
     ID -.->|"OHS"| CM
@@ -30,75 +30,68 @@ flowchart LR
 ```
 ## UML Component Diagram
 
+One PostgreSQL instance hosts two schemas. Moderation owns `moderation`, and the ML service and its worker own `ml_lifecycle`. Neither context queries the other schema. They exchange assessments and feedback over HTTP using [versioned contracts](../contracts/).
+
 ```mermaid
 flowchart TB
-    subgraph Client
-        WEB[Streamlit Demo]
-        CUR[curl / notebooks]
+    subgraph App["moderation-api · 8000"]
+        API["FastAPI router"] --> APP["Moderation use cases"]
+        APP --> DOM["ModerationCase and Policy"]
+        APP --> ACL["Assessment client"]
+        APP --> REPO["Case and feedback repositories"]
+        EXP["Feedback export CLI"]
     end
 
-    subgraph App["moderation-service (Docker)"]
-        API[FastAPI Router]
-        APP[Application Handlers]
-        DOM[Domain: ModerationCase, Policy]
-        PORTS[[Ports:\nCaseRepository\nAssessmentProvider\nEventPublisher]]
-        ADP[Adapters:\nSQLAlchemy Repo\nMLClient\nOutbox Publisher]
-        API --> APP --> DOM
-        APP --> PORTS
-        PORTS -.-> ADP
+    subgraph ML["ml-service · 8001"]
+        ING["Feedback ingest"]
+        MLS["Assessment stub"]
+        REG["Model registry"]
+        MLS -->|champion| REG
     end
 
-    subgraph ML["ml-service (Docker)"]
-        MLS[FastAPI /assess]
-        INF[Inference: text + image + fusion]
-        MLS --> INF
+    subgraph Worker["ml-worker · one-shot CLI"]
+        DRIFT["Drift monitor"] -->|threshold exceeded| TRAIN["Stub trainer"]
     end
 
-    subgraph Worker["ml-lifecycle-worker (Docker)"]
-        JOB[Export Poller]
-        DRIFT[Drift Monitor]
-        TRAIN[Trainer]
-        JOB --> DRIFT --> TRAIN
+    subgraph DB["PostgreSQL 16"]
+        MODDB[("moderation")]
+        MLDB[("ml_lifecycle")]
     end
 
-    DB[(PostgreSQL)]
-    S3[(Object Storage\n/images)]
-    MLF[[MLflow / DVC\noptional]]
+    REPO --> MODDB
+    EXP -->|outbox| MODDB
+    EXP -->|POST /v1/ingest/feedback| ING
+    ACL -->|POST /v1/assess| MLS
+    ING --> MLDB
+    REG --> MLDB
+    DRIFT -->|read feedback| MLDB
+    TRAIN -->|register candidate| MLDB
 
-    WEB --> API
-    CUR --> API
-    ADP --> DB
-    ADP --> S3
-    ADP -->|HTTP /assess| MLS
-    JOB --> DB
-    TRAIN --> MLF
-    INF --> MLF
+    classDef core fill:#fef3c7,stroke:#b45309,color:#451a03
+    classDef ml fill:#dbeafe,stroke:#2563eb,color:#172554
+    classDef data fill:#d1fae5,stroke:#047857,color:#022c22
+    class API,APP,DOM,ACL,REPO,EXP core
+    class MLS,ING,REG,DRIFT,TRAIN ml
+    class MODDB,MLDB data
 ```
+
 ## UML Deployment Diagram
-``` mermaid
-flowchart LR
-    subgraph Host["Docker Compose / CI runner"]
-        subgraph N1["node: app"]
-            C1["moderation-api\n:8000"]
-        end
-        subgraph N2["node: ml"]
-            C2["ml-service\n:8001"]
-        end
-        subgraph N3["node: worker"]
-            C3["ml-lifecycle-worker"]
-        end
-        subgraph N4["node: data"]
-            C4[("postgres:16\n:5432")]
-            C5[("minio\n:9000")]
-        end
-        C1 --> C2
-        C1 --> C4
-        C1 --> C5
-        C3 --> C4
-        C3 --> C5
-    end
 
-    GH["GitHub Actions"]
-    GH -->|build + push| REG[("GHCR\nimages")]
-    REG -->|pull| Host
+```mermaid
+flowchart LR
+    subgraph Host["Local Docker Compose"]
+        C1["moderation-api · 8000"]
+        C2["ml-service · 8001"]
+        C3["ml-worker · jobs profile"]
+        C4[("postgres:16-alpine · 5432")]
+        C1 -->|HTTP| C2
+        C1 --> C4
+        C2 --> C4
+        C3 --> C4
+        C4 --> V[("postgres-data volume")]
+    end
 ```
+
+Both APIs wait for PostgreSQL readiness. The optional worker runs one drift check and exits. The feedback publisher runs as a command in the moderation container. Uploaded images live in that container's filesystem. The PostgreSQL volume persists across `docker compose down`.
+
+GitHub Actions runs tests with a separate PostgreSQL service. Compose builds and startup checks run locally.

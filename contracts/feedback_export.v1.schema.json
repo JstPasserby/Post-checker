@@ -1,0 +1,188 @@
+{
+  "$defs": {
+    "Corrected": {
+      "additionalProperties": false,
+      "properties": {
+        "category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViolationCategory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "decision": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionAction"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "decision",
+        "category"
+      ],
+      "title": "Corrected",
+      "type": "object"
+    },
+    "DecisionAction": {
+      "enum": [
+        "ALLOW",
+        "FLAG_FOR_REVIEW",
+        "BLOCK"
+      ],
+      "title": "DecisionAction",
+      "type": "string"
+    },
+    "FeedbackExportRecord": {
+      "additionalProperties": false,
+      "properties": {
+        "caption": {
+          "title": "Caption",
+          "type": "string"
+        },
+        "case_id": {
+          "format": "uuid",
+          "title": "Case Id",
+          "type": "string"
+        },
+        "corrected": {
+          "$ref": "#/$defs/Corrected"
+        },
+        "created_at": {
+          "format": "date-time",
+          "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|\\+00:00)$",
+          "title": "Created At",
+          "type": "string"
+        },
+        "feedback_id": {
+          "format": "uuid",
+          "title": "Feedback Id",
+          "type": "string"
+        },
+        "image_ref": {
+          "$ref": "#/$defs/ImageRef"
+        },
+        "is_correct": {
+          "title": "Is Correct",
+          "type": "boolean"
+        },
+        "original": {
+          "$ref": "#/$defs/Original"
+        }
+      },
+      "required": [
+        "feedback_id",
+        "case_id",
+        "image_ref",
+        "caption",
+        "original",
+        "corrected",
+        "is_correct",
+        "created_at"
+      ],
+      "title": "FeedbackExportRecord",
+      "type": "object"
+    },
+    "ImageRef": {
+      "additionalProperties": false,
+      "properties": {
+        "sha256": {
+          "title": "Sha256",
+          "type": "string"
+        },
+        "storage_key": {
+          "title": "Storage Key",
+          "type": "string"
+        }
+      },
+      "required": [
+        "storage_key",
+        "sha256"
+      ],
+      "title": "ImageRef",
+      "type": "object"
+    },
+    "Original": {
+      "additionalProperties": false,
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/DecisionAction"
+        },
+        "model_bundle_version": {
+          "minLength": 1,
+          "title": "Model Bundle Version",
+          "type": "string"
+        },
+        "primary_category": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ViolationCategory"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "decision",
+        "primary_category",
+        "model_bundle_version"
+      ],
+      "title": "Original",
+      "type": "object"
+    },
+    "ViolationCategory": {
+      "enum": [
+        "hate_speech",
+        "harassment",
+        "nsfw",
+        "violence"
+      ],
+      "title": "ViolationCategory",
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "properties": {
+    "batch_id": {
+      "format": "uuid",
+      "title": "Batch Id",
+      "type": "string"
+    },
+    "produced_at": {
+      "format": "date-time",
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?(?:Z|\\+00:00)$",
+      "title": "Produced At",
+      "type": "string"
+    },
+    "records": {
+      "items": {
+        "$ref": "#/$defs/FeedbackExportRecord"
+      },
+      "minItems": 1,
+      "title": "Records",
+      "type": "array"
+    },
+    "schema_version": {
+      "const": "feedback_export.v1",
+      "title": "Schema Version"
+    }
+  },
+  "required": [
+    "schema_version",
+    "batch_id",
+    "produced_at",
+    "records"
+  ],
+  "title": "FeedbackExportBatch",
+  "type": "object"
+}

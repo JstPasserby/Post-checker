@@ -1,0 +1,24 @@
+{
+  "schema_version": "feedback_export.v1",
+  "batch_id": "21caedaa-f88c-493f-849f-19f74ca0b9b8",
+  "produced_at": "2026-12-18T12:00:00Z",
+  "records": [
+    {
+      "feedback_id": "1fa8a295-b66f-4ef4-9a00-749865fc1d3c",
+      "case_id": "cabf026f-5adb-4da8-9a0c-b76aa07ed035",
+      "image_ref": {
+        "storage_key": "images/42",
+        "sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "caption": "Snow on the mountain",
+      "original": {
+        "decision": "BLOCK",
+        "primary_category": "violence",
+        "model_bundle_version": "bundle-2025-01-01-a"
+      },
+      "corrected": {"decision": "ALLOW", "category": null},
+      "is_correct": false,
+      "created_at": "2026-12-18T11:59:00Z"
+    }
+  ]
+}

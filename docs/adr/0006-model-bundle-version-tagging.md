@@ -21,3 +21,6 @@ Carry the `model_bundle_version` returned by `/assess` on [`Assessment`](../doma
 Positive: Reviewers can trace a case to the bundle that produced its signals even after another model becomes champion.
 Negative: During promotion, the active version may change while an assessment request is in flight.
 Mitigated by: Take the version from the same response as the signals, avoiding a separate lookup of the active version when saving the case.
+
+
+The ML service is the source of truth for the champion bundle. `POST /v1/assess` returns its version as `model_bundle_version` on subsequent requests. See [ADR-0017](0017-model-promotion-rules.md).

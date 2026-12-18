@@ -5,6 +5,11 @@ Python packages (under src/):
 - ml_lifecycle
 - shared
 
+## Shared code
+- `shared/kernel` is pure and must not perform file I/O.
+- Code elsewhere in `shared/` may include adapters that perform I/O, such as `shared/contracts.py`.
+- Domain packages may import only `shared.kernel` and its submodules from `shared`. Imports from `shared.contracts` and other adapters are forbidden.
+
 ## Dependencies and tooling
 - Dependencies: requirements.txt (runtime), requirements-dev.txt (dev)
 - Tool config / packaging: pyproject.toml (tool config + setuptools src layout only)

@@ -1,21 +1,70 @@
+x-application: &application
+  build: .
+  depends_on:
+    postgres:
+      condition: service_healthy
+
+x-database: &database
+  DATABASE_URL: ${DATABASE_URL:-postgresql+psycopg://post_checker:${POSTGRES_PASSWORD:-local-dev}@postgres:5432/post_checker}
+
 services:
   postgres:
-    image: postgres:16
+    image: postgres:16-alpine
     environment:
       POSTGRES_DB: post_checker
       POSTGRES_USER: post_checker
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "post_checker", "-d", "post_checker"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
     ports:
       - "127.0.0.1:5432:5432"
 
   moderation-api:
-    build: .
+    <<: *application
+    environment:
+      <<: *database
+      API_KEYS: ${API_KEYS:-}
+      ML_SERVICE_URL: ${ML_SERVICE_URL:-http://ml-service:8001}
+      MODERATION_INGEST_URL: ${MODERATION_INGEST_URL:-http://ml-service:8001/v1/ingest/feedback}
+      SERVICE_API_KEY: ${SERVICE_API_KEY:-}
+      UPLOADS_DIR: ${UPLOADS_DIR:-uploads}
+      POLICY_PATH: ${POLICY_PATH:-contracts/policy.v1.json}
     command: uvicorn moderation.infrastructure.api.main:app --host 0.0.0.0 --port 8000
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8000/v1/ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
     ports:
       - "127.0.0.1:8000:8000"
 
   ml-service:
-    build: .
+    <<: *application
+    environment:
+      <<: *database
+      API_KEYS: ${API_KEYS:-}
     command: uvicorn ml_lifecycle.infrastructure.api.main:app --host 0.0.0.0 --port 8001
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8001/v1/ready"]
+      interval: 2s
+      timeout: 3s
+      retries: 15
     ports:
       - "127.0.0.1:8001:8001"
+
+  ml-worker:
+    <<: *application
+    profiles: ["jobs"]
+    environment:
+      <<: *database
+      DRIFT_WINDOW: ${DRIFT_WINDOW:-200}
+      DRIFT_THRESHOLD: ${DRIFT_THRESHOLD:-0.15}
+    command: python -m ml_lifecycle.infrastructure.worker.drift_monitor
+
+volumes:
+  postgres-data:

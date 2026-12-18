@@ -1,0 +1,27 @@
+{
+  "assessment_id": "0ac3e3d3-03da-408b-86df-4f71be6de3ef",
+  "signals": [
+    {
+      "category": "hate_speech",
+      "score": 0.0,
+      "model_version": "stub-v1"
+    },
+    {
+      "category": "harassment",
+      "score": 0.42,
+      "model_version": "stub-v1"
+    },
+    {
+      "category": "nsfw",
+      "score": 0.65,
+      "model_version": "stub-v1"
+    },
+    {
+      "category": "violence",
+      "score": 1.0,
+      "model_version": "stub-v1"
+    }
+  ],
+  "produced_at": "2025-01-02T03:04:05.123456Z",
+  "latency_ms": 2
+}
