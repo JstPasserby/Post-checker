@@ -1,0 +1,484 @@
+{
+  "rows": 50000,
+  "exact_duplicate_rows": 795,
+  "normalized_duplicate_rows": 834,
+  "duplicate_groups": 542,
+  "conflicting_groups": 14,
+  "normalized_group_overlap": 0,
+  "old_validation_overlap_rows": 149,
+  "sizes": {
+    "train": 40000,
+    "validation": 5000,
+    "test": 5000
+  },
+  "classes": {
+    "hate_speech": {
+      "positive": 212,
+      "prevalence": 0.00424
+    },
+    "harassment": {
+      "positive": 2400,
+      "prevalence": 0.048
+    },
+    "nsfw": {
+      "positive": 115,
+      "prevalence": 0.0023
+    },
+    "violence": {
+      "positive": 142,
+      "prevalence": 0.00284
+    }
+  },
+  "results": {
+    "Validation": {
+      "TF-IDF + Logistic Regression": {
+        "default": {
+          "f1_macro": 0.029296875,
+          "f1_micro": 0.09966777408637874,
+          "roc_auc_macro": 0.9240921806478293,
+          "average_precision_macro": 0.3367190403903883,
+          "per_category": {
+            "hate_speech": {
+              "positive": 21,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "harassment": {
+              "positive": 241,
+              "threshold": 0.5,
+              "precision": 1.0,
+              "recall": 0.06224066390041494,
+              "f1": 0.1171875
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "optimized": {
+          "f1_macro": 0.43508055732488465,
+          "f1_micro": 0.48012718600953896,
+          "roc_auc_macro": 0.9240921806478293,
+          "average_precision_macro": 0.3367190403903883,
+          "per_category": {
+            "hate_speech": {
+              "positive": 21,
+              "threshold": 0.01709091889835852,
+              "precision": 0.3888888888888889,
+              "recall": 0.3333333333333333,
+              "f1": 0.358974358974359
+            },
+            "harassment": {
+              "positive": 241,
+              "threshold": 0.08900146453431491,
+              "precision": 0.43790849673202614,
+              "recall": 0.5560165975103735,
+              "f1": 0.489945155393053
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.00565299917174081,
+              "precision": 0.5,
+              "recall": 0.2727272727272727,
+              "f1": 0.35294117647058826
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.011725005172714879,
+              "precision": 0.5384615384615384,
+              "recall": 0.5384615384615384,
+              "f1": 0.5384615384615384
+            }
+          }
+        }
+      },
+      "Balanced Logistic Regression": {
+        "default": {
+          "f1_macro": 0.344720392277664,
+          "f1_micro": 0.46921797004991683,
+          "roc_auc_macro": 0.930783719427015,
+          "average_precision_macro": 0.34251450141030976,
+          "per_category": {
+            "hate_speech": {
+              "positive": 21,
+              "threshold": 0.5,
+              "precision": 0.2692307692307692,
+              "recall": 0.3333333333333333,
+              "f1": 0.2978723404255319
+            },
+            "harassment": {
+              "positive": 241,
+              "threshold": 0.5,
+              "precision": 0.47191011235955055,
+              "recall": 0.5228215767634855,
+              "f1": 0.49606299212598426
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.5,
+              "precision": 0.25,
+              "recall": 0.09090909090909091,
+              "f1": 0.13333333333333333
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.5,
+              "precision": 0.3888888888888889,
+              "recall": 0.5384615384615384,
+              "f1": 0.45161290322580644
+            }
+          }
+        },
+        "optimized": {
+          "f1_macro": 0.4233583360007529,
+          "f1_micro": 0.48698884758364314,
+          "roc_auc_macro": 0.930783719427015,
+          "average_precision_macro": 0.34251450141030976,
+          "per_category": {
+            "hate_speech": {
+              "positive": 21,
+              "threshold": 0.5647334488039657,
+              "precision": 0.3181818181818182,
+              "recall": 0.3333333333333333,
+              "f1": 0.32558139534883723
+            },
+            "harassment": {
+              "positive": 241,
+              "threshold": 0.5451260582715718,
+              "precision": 0.539906103286385,
+              "recall": 0.47717842323651455,
+              "f1": 0.5066079295154186
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.37220376465690075,
+              "precision": 0.375,
+              "recall": 0.2727272727272727,
+              "f1": 0.3157894736842105
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.8631834146311473,
+              "precision": 0.6666666666666666,
+              "recall": 0.46153846153846156,
+              "f1": 0.5454545454545454
+            }
+          }
+        }
+      },
+      "Fresh two-layer BERT": {
+        "default": {
+          "f1_macro": 0.10317596392262819,
+          "f1_micro": 0.1246556473829201,
+          "roc_auc_macro": 0.8906889305619552,
+          "average_precision_macro": 0.23850196113140745,
+          "per_category": {
+            "hate_speech": {
+              "positive": 21,
+              "threshold": 0.5,
+              "precision": 0.023415977961432508,
+              "recall": 0.8095238095238095,
+              "f1": 0.04551539491298527
+            },
+            "harassment": {
+              "positive": 241,
+              "threshold": 0.5,
+              "precision": 0.2041958041958042,
+              "recall": 0.6058091286307054,
+              "f1": 0.3054393305439331
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.5,
+              "precision": 0.01300578034682081,
+              "recall": 0.8181818181818182,
+              "f1": 0.025604551920341393
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.5,
+              "precision": 0.018556701030927835,
+              "recall": 0.6923076923076923,
+              "f1": 0.03614457831325301
+            }
+          }
+        },
+        "optimized": {
+          "f1_macro": 0.3420548090359411,
+          "f1_micro": 0.38436482084690554,
+          "roc_auc_macro": 0.8906889305619552,
+          "average_precision_macro": 0.23850196113140745,
+          "per_category": {
+            "hate_speech": {
+              "positive": 21,
+              "threshold": 0.8305209279060364,
+              "precision": 0.1875,
+              "recall": 0.2857142857142857,
+              "f1": 0.22641509433962265
+            },
+            "harassment": {
+              "positive": 241,
+              "threshold": 0.7678736448287964,
+              "precision": 0.37545126353790614,
+              "recall": 0.4315352697095436,
+              "f1": 0.4015444015444015
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.7408873438835144,
+              "precision": 0.3,
+              "recall": 0.2727272727272727,
+              "f1": 0.2857142857142857
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.7921372056007385,
+              "precision": 0.5555555555555556,
+              "recall": 0.38461538461538464,
+              "f1": 0.45454545454545453
+            }
+          }
+        }
+      }
+    },
+    "Held-out test": {
+      "TF-IDF + Logistic Regression": {
+        "default": {
+          "f1_macro": 0.038461538461538464,
+          "f1_micro": 0.13157894736842105,
+          "roc_auc_macro": 0.9044205263813663,
+          "average_precision_macro": 0.21938265451100425,
+          "per_category": {
+            "hate_speech": {
+              "positive": 20,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "harassment": {
+              "positive": 240,
+              "threshold": 0.5,
+              "precision": 1.0,
+              "recall": 0.08333333333333333,
+              "f1": 0.15384615384615385
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "optimized": {
+          "f1_macro": 0.19843470483005368,
+          "f1_micro": 0.4525316455696203,
+          "roc_auc_macro": 0.9044205263813663,
+          "average_precision_macro": 0.21938265451100425,
+          "per_category": {
+            "hate_speech": {
+              "positive": 20,
+              "threshold": 0.01709091889835852,
+              "precision": 0.2,
+              "recall": 0.2,
+              "f1": 0.2
+            },
+            "harassment": {
+              "positive": 240,
+              "threshold": 0.08900146453431491,
+              "precision": 0.43260188087774293,
+              "recall": 0.575,
+              "f1": 0.4937388193202147
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.00565299917174081,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.011725005172714879,
+              "precision": 0.14285714285714285,
+              "recall": 0.07692307692307693,
+              "f1": 0.1
+            }
+          }
+        }
+      },
+      "Fresh two-layer BERT": {
+        "default": {
+          "f1_macro": 0.10720633874591373,
+          "f1_micro": 0.12987886944818305,
+          "roc_auc_macro": 0.8477641691713826,
+          "average_precision_macro": 0.14630693549433996,
+          "per_category": {
+            "hate_speech": {
+              "positive": 20,
+              "threshold": 0.5,
+              "precision": 0.0203527815468114,
+              "recall": 0.75,
+              "f1": 0.03963011889035667
+            },
+            "harassment": {
+              "positive": 240,
+              "threshold": 0.5,
+              "precision": 0.22344827586206897,
+              "recall": 0.675,
+              "f1": 0.33575129533678755
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.5,
+              "precision": 0.009859154929577466,
+              "recall": 0.6363636363636364,
+              "f1": 0.019417475728155338
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.5,
+              "precision": 0.01744186046511628,
+              "recall": 0.6923076923076923,
+              "f1": 0.034026465028355386
+            }
+          }
+        },
+        "optimized": {
+          "f1_macro": 0.18716366158113731,
+          "f1_micro": 0.40522875816993464,
+          "roc_auc_macro": 0.8477641691713826,
+          "average_precision_macro": 0.14630693549433996,
+          "per_category": {
+            "hate_speech": {
+              "positive": 20,
+              "threshold": 0.8305209279060364,
+              "precision": 0.16666666666666666,
+              "recall": 0.3,
+              "f1": 0.21428571428571427
+            },
+            "harassment": {
+              "positive": 240,
+              "threshold": 0.7678736448287964,
+              "precision": 0.4254545454545455,
+              "recall": 0.4875,
+              "f1": 0.45436893203883494
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.7408873438835144,
+              "precision": 0.07142857142857142,
+              "recall": 0.09090909090909091,
+              "f1": 0.08
+            },
+            "violence": {
+              "positive": 13,
+              "threshold": 0.7921372056007385,
+              "precision": 0.0,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        }
+      }
+    },
+    "Original T8": {
+      "Original T8 BERT": {
+        "default": {
+          "f1_macro": 0.09231651376146789,
+          "f1_micro": 0.35038084874863984,
+          "roc_auc_macro": 0.7856788093468043,
+          "average_precision_macro": 0.1366521254774815,
+          "per_category": {
+            "hate_speech": {
+              "positive": 25,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "harassment": {
+              "positive": 228,
+              "threshold": 0.5,
+              "precision": 0.25,
+              "recall": 0.706140350877193,
+              "f1": 0.36926605504587157
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            },
+            "violence": {
+              "positive": 11,
+              "threshold": 0.5,
+              "precision": null,
+              "recall": 0.0,
+              "f1": 0.0
+            }
+          }
+        },
+        "optimized": {
+          "f1_macro": 0.17127108099165028,
+          "f1_micro": 0.27044025157232704,
+          "roc_auc_macro": 0.7856788093468043,
+          "average_precision_macro": 0.1366521254774815,
+          "per_category": {
+            "hate_speech": {
+              "positive": 25,
+              "threshold": 0.3088071644306183,
+              "precision": 0.06278026905829596,
+              "recall": 0.56,
+              "f1": 0.11290322580645161
+            },
+            "harassment": {
+              "positive": 228,
+              "threshold": 0.8373318910598755,
+              "precision": 0.4888888888888889,
+              "recall": 0.4824561403508772,
+              "f1": 0.4856512141280353
+            },
+            "nsfw": {
+              "positive": 11,
+              "threshold": 0.30040207505226135,
+              "precision": 0.03076923076923077,
+              "recall": 0.18181818181818182,
+              "f1": 0.05263157894736842
+            },
+            "violence": {
+              "positive": 11,
+              "threshold": 0.248253732919693,
+              "precision": 0.018072289156626505,
+              "recall": 0.2727272727272727,
+              "f1": 0.03389830508474576
+            }
+          }
+        }
+      }
+    }
+  }
+}

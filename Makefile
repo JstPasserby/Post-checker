@@ -118,3 +118,33 @@ bundle-demo:
 			exit 0; \
 		fi; \
 	done; echo "Cannot create another bundle for today" >&2; exit 1
+
+# Defense stack uses its own Compose project, credentials, volumes and ML registry.
+DEMO = docker compose -p post-checker-demo --env-file .env.demo.local -f docker-compose.demo.yml
+FRONTEND_PORT ?= 8501
+export FRONTEND_PORT
+
+.PHONY: frontend frontend-install demo-stub demo-real demo-down demo-logs export-experiments
+
+frontend-install:
+	$(PYTHON) -m venv frontend/.venv
+	frontend/.venv/bin/python -m pip install -r frontend/requirements.txt
+
+frontend:
+	@test -x frontend/.venv/bin/streamlit || $(MAKE) frontend-install
+	cd frontend && .venv/bin/python -m streamlit run app.py --server.address=127.0.0.1 --server.port=$(FRONTEND_PORT)
+
+demo-real demo-stub:
+	$(PYTHON) scripts/demo_env.py $(if $(filter demo-real,$@),--real)
+	$(DEMO) $(if $(filter demo-real,$@),-f docker-compose.real.yml) up --build --wait --wait-timeout 300
+	$(if $(filter demo-real,$@),$(DEMO) -f docker-compose.real.yml exec -T moderation-api python - < scripts/demo_probe.py)
+	@echo "Post Checker is ready at http://localhost:$(FRONTEND_PORT)"
+
+demo-down:
+	$(DEMO) down
+
+demo-logs:
+	$(DEMO) logs --tail=80 -f
+
+export-experiments:
+	$(PYTHON) scripts/export_experiments.py

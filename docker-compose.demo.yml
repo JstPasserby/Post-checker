@@ -1,0 +1,87 @@
+# Standalone demo project. No inherited database URL, role list or host registry.
+name: post-checker-demo
+
+x-probe: &probe
+  interval: 5s
+  timeout: 4s
+  retries: 12
+  start_period: 30s
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${DEMO_DB_PASSWORD:?Run make demo-stub or make demo-real}
+    volumes:
+      - cases:/var/lib/postgresql/data
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "demo", "-d", "demo"]
+
+  ml-service:
+    image: post-checker-demo-api:local
+    build: .
+    command: python /app/demo_ml.py
+    environment:
+      DEMO_MODE: stub
+      API_KEYS: ${DEMO_USER_KEY:?Missing demo user key}:user
+      HF_HUB_OFFLINE: "1"
+      ML_DEVICE: cpu
+      OMP_NUM_THREADS: "2"
+      MKL_NUM_THREADS: "2"
+      TOKENIZERS_PARALLELISM: "false"
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads:ro
+      - ./scripts/demo_ml.py:/app/demo_ml.py:ro
+    ports:
+      - "127.0.0.1:8001:8001"
+    healthcheck:
+      <<: *probe
+      start_period: 150s
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8001/v1/ready', timeout=3)"]
+
+  moderation-api:
+    image: post-checker-demo-api:local
+    pull_policy: never
+    command: uvicorn --no-access-log moderation.infrastructure.api.main:app --host 0.0.0.0 --port 8000
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql+psycopg://demo:${DEMO_DB_PASSWORD}@postgres:5432/demo
+      API_KEYS: ${DEMO_USER_KEY}:user,${DEMO_MODERATOR_KEY:?Missing demo moderator key}:moderator
+      ML_SERVICE_URL: http://ml-service:8001
+      UPLOADS_DIR: /app/uploads
+    volumes:
+      - uploads:/app/uploads
+    ports:
+      - "127.0.0.1:8000:8000"
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8000/v1/ready', timeout=3)"]
+
+  frontend:
+    build: frontend
+    depends_on:
+      moderation-api:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${FRONTEND_PORT:-8501}:8501"
+    environment:
+      MODERATION_API_URL: http://moderation-api:8000
+      ML_API_URL: http://ml-service:8001
+      DASHBOARD_USER_KEY: ${DEMO_USER_KEY}
+      DASHBOARD_MODERATOR_KEY: ${DEMO_MODERATOR_KEY}
+      DEMO_MODE: stub
+    healthcheck:
+      <<: *probe
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://127.0.0.1:8501/_stcore/health', timeout=3)"]
+
+volumes:
+  cases:
+  uploads:

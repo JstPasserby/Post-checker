@@ -1,0 +1,19 @@
+# Overlay only for the isolated post-checker-demo project.
+services:
+  ml-service:
+    environment:
+      DEMO_MODE: real
+    volumes:
+      - type: bind
+        source: ./artifacts/bundles/bundle-2026-12-18-b
+        target: /app/artifacts/bundles/bundle-2026-12-18-b
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: ./artifacts/pretrained/clip
+        target: /app/artifacts/pretrained/clip
+        read_only: true
+        bind: {create_host_path: false}
+  frontend:
+    environment:
+      DEMO_MODE: real
