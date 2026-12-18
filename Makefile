@@ -153,6 +153,12 @@ demo-logs:
 export-experiments:
 	$(PYTHON) scripts/export_experiments.py
 
+# Acceptance tests use random loopback ports and a disposable Compose project.
+.PHONY: e2e e2e-real
+
+e2e e2e-real: export-openapi
+	$(VENV_BIN)/python -m pytest -qs --confcutdir=tests/e2e tests/e2e/acceptance.py $(if $(filter e2e-real,$@),--real)
+
 .PHONY: demo-metrics
 demo-metrics:
 	@set -eu; . ./.env.demo.local; \

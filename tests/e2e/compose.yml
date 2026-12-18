@@ -1,0 +1,29 @@
+# Layer over the demo. Only disposable test containers see these mounts and keys.
+services:
+  postgres:
+    volumes: !override []
+    tmpfs:
+      - /var/lib/postgresql/data
+  moderation-api:
+    image: post-checker-acceptance:local
+    ports: !override ["127.0.0.1::8000"]
+    environment:
+      SERVICE_API_KEY: ${E2E_PUBLISHER:?}
+    volumes:
+      - ${E2E_UPLOADS:?}:/app/uploads
+  ml-service:
+    image: post-checker-acceptance:local
+    ports: !override ["127.0.0.1::8001"]
+    volumes:
+      - ${E2E_UPLOADS:?}:/app/uploads:ro
+    command: ${E2E_COMMAND:?}
+    environment:
+      USE_STUB: ${E2E_STUB:?}
+      DATABASE_URL: postgresql+psycopg://demo:${DEMO_DB_PASSWORD}@postgres:5432/demo
+      API_KEYS: ${DEMO_USER_KEY}:user,${E2E_PUBLISHER}:service,${E2E_ADMIN:?}:admin
+    depends_on:
+      postgres:
+        condition: service_healthy
+  frontend:
+    image: post-checker-acceptance-frontend:local
+    ports: !override ["127.0.0.1::8501"]
